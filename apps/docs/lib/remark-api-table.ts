@@ -10,6 +10,7 @@ import type {
 } from "mdast";
 
 import { readApiReference, type ApiProperty } from "./api-reference";
+import { toBuildInputs, type BuildInputs } from "./build-dependency";
 import { readItemName } from "./read-item-name";
 
 const ELEMENT_NAME = "ApiTable";
@@ -52,7 +53,7 @@ function toRow(property: ApiProperty): TableRow {
     };
 }
 
-function toTable(itemName: string): Table {
+function toTable(properties: ApiProperty[]): Table {
     const header: TableRow = {
         type: "tableRow",
         children: HEADERS.map((title) => toCell([{ type: "text", value: title }])),
@@ -60,20 +61,22 @@ function toTable(itemName: string): Table {
     return {
         type: "table",
         align: [null, null, null, null],
-        children: [header, ...readApiReference(itemName).map(toRow)],
+        children: [header, ...properties.map(toRow)],
     };
 }
 
-function replaceApiTables(parent: Parent): void {
+function replaceApiTables(parent: Parent, inputs: BuildInputs): void {
     parent.children.forEach((child, index) => {
         if (child.type === "mdxJsxTextElement" && child.name === ELEMENT_NAME) {
             throw new Error(`<${ELEMENT_NAME}> must stand on its own line`);
         }
         if (child.type === "mdxJsxFlowElement" && child.name === ELEMENT_NAME) {
-            parent.children[index] = toTable(readItemName(child));
+            parent.children[index] = toTable(
+                readApiReference(readItemName(child), inputs)
+            );
             return;
         }
-        if ("children" in child) replaceApiTables(child);
+        if ("children" in child) replaceApiTables(child, inputs);
     });
 }
 
@@ -81,6 +84,6 @@ function replaceApiTables(parent: Parent): void {
  * Expands `<ApiTable name="button" />` into a markdown table of the installed component's
  * props at compile time, so the page and its processed markdown carry the same rows.
  */
-export function remarkApiTable(): (tree: Root) => void {
-    return (tree) => replaceApiTables(tree);
+export function remarkApiTable(): (tree: Root, file: { data: object }) => void {
+    return (tree, file) => replaceApiTables(tree, toBuildInputs(file));
 }
