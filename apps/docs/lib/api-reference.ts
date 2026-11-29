@@ -1,6 +1,8 @@
 import { existsSync } from "node:fs";
-import { isAbsolute, join, relative } from "node:path";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import ts from "typescript";
+
+import type { BuildInputs } from "./build-dependency";
 
 export type ApiProperty = {
     name: string;
@@ -14,6 +16,7 @@ export type ApiProperty = {
 
 const APP_ROOT = process.cwd();
 const INSTALL_DIRECTORY = join(APP_ROOT, "installed");
+const TSCONFIG_PATH = join(APP_ROOT, "tsconfig.json");
 const TYPE_FORMAT =
     ts.TypeFormatFlags.NoTruncation |
     ts.TypeFormatFlags.InTypeAlias |
@@ -22,7 +25,7 @@ const TYPE_FORMAT =
 /** Reads the docs tsconfig, whose `paths` resolve the installed files' `@/` imports. */
 function readCompilerOptions(): ts.CompilerOptions {
     const parsed = ts.getParsedCommandLineOfConfigFile(
-        join(APP_ROOT, "tsconfig.json"),
+        TSCONFIG_PATH,
         {},
         {
             ...ts.sys,
@@ -47,20 +50,21 @@ function toPascalCase(name: string): string {
         .join("");
 }
 
+function isInstalledFile(fileName: string): boolean {
+    const fromInstall = relative(INSTALL_DIRECTORY, fileName);
+
+    return !fromInstall.startsWith("..") && !isAbsolute(fromInstall);
+}
+
 /** Whether every declaration of a property lives in the installed registry files. */
 function isOwnProperty(property: ts.Symbol): boolean {
     const declarations = property.declarations ?? [];
 
     return (
         declarations.length > 0 &&
-        declarations.every((declaration) => {
-            const fromInstall = relative(
-                INSTALL_DIRECTORY,
-                declaration.getSourceFile().fileName
-            );
-
-            return !fromInstall.startsWith("..") && !isAbsolute(fromInstall);
-        })
+        declarations.every((declaration) =>
+            isInstalledFile(declaration.getSourceFile().fileName)
+        )
     );
 }
 
@@ -126,9 +130,13 @@ function toApiProperty(property: ts.Symbol, checker: ts.TypeChecker): ApiPropert
  * Reads the public props of an installed component: the properties of its exported
  * `<Name>Props` declared in its own files, so inherited native attributes stay out.
  * Throws when a public prop has no JSDoc, since the docs table would show it blank.
+ * `inputs` records every file read, the ones the program imports included, so a docs page
+ * built from them recompiles when one changes.
  */
-export function readApiReference(itemName: string): ApiProperty[] {
+export function readApiReference(itemName: string, inputs?: BuildInputs): ApiProperty[] {
     const entryPath = join(INSTALL_DIRECTORY, "ui", itemName, "index.ts");
+    inputs?.addFile(entryPath);
+    inputs?.addFile(TSCONFIG_PATH);
     if (!existsSync(entryPath)) {
         throw new Error(
             `${itemName}: installed/ui/${itemName}/index.ts is missing; run bun run install:registry`
@@ -136,6 +144,10 @@ export function readApiReference(itemName: string): ApiProperty[] {
     }
 
     const program = ts.createProgram([entryPath], readCompilerOptions());
+    for (const sourceFile of program.getSourceFiles()) {
+        const sourcePath = resolve(sourceFile.fileName);
+        if (!sourcePath.split(sep).includes("node_modules")) inputs?.addFile(sourcePath);
+    }
     const checker = program.getTypeChecker();
     const entry = program.getSourceFile(entryPath);
     const moduleSymbol =
