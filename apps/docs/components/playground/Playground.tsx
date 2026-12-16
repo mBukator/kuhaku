@@ -1,7 +1,7 @@
 "use client";
 
 import type { ApiProperty } from "@/lib/api-reference";
-import { LinkIcon, RotateCcwIcon } from "lucide-react";
+import { LinkIcon, Maximize2Icon, RotateCcwIcon } from "lucide-react";
 import {
     createElement,
     useEffect,
@@ -13,28 +13,29 @@ import {
     type ReactNode,
 } from "react";
 
-import { toControls, toDefaultValues } from "./control-model";
+import { ACTION_CLASS_NAME } from "./action-class-name";
+import { isControlDisabled, toControls, toDefaultValues } from "./control-model";
 import { ControlsPanel } from "./ControlsPanel";
-import { readSettings, writeSettings } from "./playground-url";
+import { readSettings, toSettingsSearch, writeSettings } from "./playground-url";
 import { PreviewFrame } from "./PreviewFrame";
+import { StageFrame } from "./StageFrame";
 import { toJsx } from "./to-jsx";
 import type {
     ControlOverrides,
     IconComponents,
+    PlaygroundFrame,
     PlaygroundValue,
     PlaygroundValues,
     SnippetChildren,
     SnippetModel,
+    SnippetValue,
 } from "./types";
 
 const URL_WRITE_DELAY_MILLISECONDS = 300;
 const COPY_CONFIRMATION_MILLISECONDS = 1500;
-/** The header action style, shared with the entry's Replay. */
-export const ACTION_CLASS_NAME =
-    "relative inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1.5";
 const NO_ICONS: IconComponents = {};
 
-type StageProps = Record<string, PlaygroundValue> & { children?: ReactNode };
+type StageProps = Record<string, SnippetValue> & { children?: ReactNode };
 
 type CopyStatus = { values: PlaygroundValues; message: string; isCopied: boolean };
 
@@ -53,6 +54,11 @@ type PlaygroundProps = {
      * defaults too, so the snippet can leave out every prop still at its default.
      */
     toModel: (values: PlaygroundValues, defaults: PlaygroundValues) => SnippetModel;
+    /**
+     * Where the playground renders;
+     * the docs frame links to the item's stage when it has one.
+     */
+    frame: PlaygroundFrame;
     /** The icon components the model can name, keyed by their import name. */
     icons?: IconComponents;
     /** Extra header actions for the current values, or `null` for none. */
@@ -84,9 +90,14 @@ function toStageChildren(children: SnippetChildren, icons: IconComponents): Reac
                     `${children.iconName}: the entry passes no icon of this name`
                 );
             }
-
             return createElement(icon);
         }
+        case "element":
+            return createElement(
+                children.element.componentName,
+                Object.fromEntries(children.element.props),
+                toStageChildren(children.element.children, icons)
+            );
     }
 }
 
@@ -95,6 +106,7 @@ export function Playground({
     properties,
     overrides,
     toModel,
+    frame,
     icons = NO_ICONS,
     renderActions,
 }: PlaygroundProps): React.JSX.Element {
@@ -140,7 +152,9 @@ export function Playground({
 
     const values = edits ?? urlValues;
     const hasChanges = controls.some(
-        (control) => values[control.name] !== control.defaultValue
+        (control) =>
+            !isControlDisabled(control, values) &&
+            values[control.name] !== control.defaultValue
     );
     const model = toModel(values, defaults);
     const code = toJsx(model);
@@ -151,6 +165,11 @@ export function Playground({
     );
     const entryActions = renderActions?.(values) ?? null;
     const copyMessage = copyStatus?.values === values ? copyStatus.message : "";
+    const settingsSearch = toSettingsSearch(values, controls);
+    const fullScreenHref =
+        frame.kind === "docs" && frame.stageHref !== undefined
+            ? `${frame.stageHref}${settingsSearch}`
+            : undefined;
 
     function handleValueChange(name: string, value: PlaygroundValue): void {
         setEdits((current) => ({ ...(current ?? urlValues), [name]: value }));
@@ -178,7 +197,9 @@ export function Playground({
 
     // On narrow rows the status gets a reserved line, so its text never moves the buttons.
     const actions =
-        entryActions === null && !hasChanges ? undefined : (
+        entryActions === null &&
+        !hasChanges &&
+        fullScreenHref === undefined ? undefined : (
             <>
                 {hasChanges && (
                     <p
@@ -209,19 +230,43 @@ export function Playground({
                         </button>
                     </>
                 )}
+                {fullScreenHref !== undefined && (
+                    // A full load: a soft navigation renders the stage before Next writes the URL.
+                    <a href={fullScreenHref} className={ACTION_CLASS_NAME}>
+                        <Maximize2Icon className="size-4" />
+                        Open full screen
+                    </a>
+                )}
             </>
         );
+
+    const panel = (
+        <ControlsPanel
+            controls={controls}
+            values={values}
+            onValueChange={handleValueChange}
+            actions={actions}
+            headingRef={headingRef}
+            className={
+                frame.kind === "stage"
+                    ? "my-0 shadow-lg max-sm:rounded-b-none"
+                    : undefined
+            }
+        />
+    );
+
+    if (frame.kind === "stage") {
+        return (
+            <StageFrame backHref={`${frame.docsHref}${settingsSearch}`} panel={panel}>
+                {stage}
+            </StageFrame>
+        );
+    }
 
     return (
         <>
             <PreviewFrame code={code}>{stage}</PreviewFrame>
-            <ControlsPanel
-                controls={controls}
-                values={values}
-                onValueChange={handleValueChange}
-                actions={actions}
-                headingRef={headingRef}
-            />
+            {panel}
         </>
     );
 }

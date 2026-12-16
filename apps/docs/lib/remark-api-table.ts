@@ -8,6 +8,7 @@ import type {
     TableRow,
     Text,
 } from "mdast";
+import type { MdxJsxFlowElement } from "mdast-util-mdx-jsx";
 
 import { readApiReference, type ApiProperty } from "./api-reference";
 import { toBuildInputs, type BuildInputs } from "./build-dependency";
@@ -15,6 +16,24 @@ import { readItemName } from "./read-item-name";
 
 const ELEMENT_NAME = "ApiTable";
 const HEADERS = ["Prop", "Type", "Default", "Description"];
+const TYPE_NAME_PATTERN = /^[A-Z][A-Za-z0-9]*$/;
+
+/** The exported type an `<ApiTable>` names with `type`, or `undefined` for `<Name>Props`. */
+function readTypeName(element: MdxJsxFlowElement): string | undefined {
+    const attribute = element.attributes.find(
+        (each) => each.type === "mdxJsxAttribute" && each.name === "type"
+    );
+    if (attribute === undefined) return undefined;
+    if (
+        attribute.type !== "mdxJsxAttribute" ||
+        typeof attribute.value !== "string" ||
+        !TYPE_NAME_PATTERN.test(attribute.value)
+    ) {
+        throw new Error(`<${ELEMENT_NAME}> type must be a PascalCase type name`);
+    }
+
+    return attribute.value;
+}
 
 /** Splits JSDoc text on backticks, so code spans render as code. */
 function toPhrasing(text: string): (InlineCode | Text)[] {
@@ -72,7 +91,10 @@ function replaceApiTables(parent: Parent, inputs: BuildInputs): void {
         }
         if (child.type === "mdxJsxFlowElement" && child.name === ELEMENT_NAME) {
             parent.children[index] = toTable(
-                readApiReference(readItemName(child), inputs)
+                readApiReference(readItemName(child), {
+                    typeName: readTypeName(child),
+                    inputs,
+                })
             );
             return;
         }
@@ -83,6 +105,7 @@ function replaceApiTables(parent: Parent, inputs: BuildInputs): void {
 /**
  * Expands `<ApiTable name="button" />` into a markdown table of the installed component's
  * props at compile time, so the page and its processed markdown carry the same rows.
+ * `type="DotGridDrift"` lists another exported type, such as a nested options object.
  */
 export function remarkApiTable(): (tree: Root, file: { data: object }) => void {
     return (tree, file) => replaceApiTables(tree, toBuildInputs(file));

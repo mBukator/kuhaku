@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { readApiReference } from "../lib/api-reference";
+import { expectSetting, expectSnippet, getControls } from "./playground";
 
 const PAGE_PATH = "/docs/components/button";
 const BUTTON_IMPORT = 'import { Button } from "@/components/ui/button";';
@@ -18,7 +19,6 @@ const SELECT_NAMES = ["variant", "size", "state"] as const;
 const STORAGE_KEY = "kuhaku-install-preference";
 const HYDRATION_ERROR_PATTERN = /hydrat|#418|#423|#425/i;
 const COPY_CONFIRMATION_MILLISECONDS = 1500;
-const HIGHLIGHT_TIMEOUT_MILLISECONDS = 15_000;
 
 const INSTALL_COMMANDS = [
     { packageManager: "npm", door: "kuhaku", command: "npx kuhaku add button" },
@@ -47,10 +47,6 @@ const INSTALL_COMMANDS = [
     },
 ];
 
-function getControls(page: Page): Locator {
-    return page.getByRole("region", { name: "Customize", exact: true });
-}
-
 /** The playground's stage; the demos further down render their own Preview panels. */
 function getStage(page: Page): Locator {
     return page.getByRole("tabpanel", { name: "Preview", exact: true }).first();
@@ -69,30 +65,6 @@ async function chooseOption(
 ): Promise<void> {
     await getControl(page, controlName).click();
     await page.getByRole("option", { name: option, exact: true }).click();
-}
-
-/** Opens the playground's Code tab and returns its code block. */
-async function openCode(page: Page): Promise<Locator> {
-    await page.getByRole("tab", { name: "Code", exact: true }).first().click();
-
-    return page
-        .getByRole("tabpanel", { name: "Code", exact: true })
-        .first()
-        .locator("pre");
-}
-
-async function expectSnippet(page: Page, snippet: string): Promise<void> {
-    const codeBlock = await openCode(page);
-
-    // Until Shiki loads its theme the block is a placeholder whose lines carry no newlines.
-    await expect
-        .poll(() => codeBlock.textContent(), { timeout: HIGHLIGHT_TIMEOUT_MILLISECONDS })
-        .toBe(snippet);
-}
-
-/** Waits out the debounced `replaceState` until the URL carries `name=value`. */
-async function expectSetting(page: Page, name: string, value: string): Promise<void> {
-    await expect.poll(() => new URL(page.url()).searchParams.get(name)).toBe(value);
 }
 
 /** The picker's code block has no accessible name, so it is scoped from the picker. */
@@ -265,6 +237,19 @@ test.describe("playground", () => {
         await expect(getControl(page, "label")).toHaveValue("Save changes");
         await expect.poll(() => new URL(page.url()).search).toBe("");
         await expectSnippet(page, DEFAULT_SNIPPET);
+    });
+
+    test("offers no full-screen link, having no stage", async ({ page }) => {
+        await page.goto(`${PAGE_PATH}?variant=ghost`);
+        const controls = getControls(page);
+
+        // Reset proves the client values applied, so the absence below is not pre-hydration markup.
+        await expect(
+            controls.getByRole("button", { name: "Reset", exact: true })
+        ).toBeVisible();
+        await expect(
+            controls.getByRole("link", { name: "Open full screen", exact: true })
+        ).toHaveCount(0);
     });
 
     test("Tab reaches every action and control in order", async ({ page }) => {

@@ -165,6 +165,36 @@
                 "@kuhaku/checkmark",
                 "@kuhaku/use-confirmation-hold"
             ]
+        },
+        {
+            "name": "dot-grid",
+            "type": "registry:component",
+            "title": "DotGrid",
+            "description": "The structural ground, made faintly visible. A field of dots behind your content that can drift slowly.",
+            "files": [
+                {
+                    "path": "src/showcase/backgrounds/dot-grid/DotGrid.tsx",
+                    "type": "registry:component",
+                    "target": "@ui/dot-grid/DotGrid.tsx"
+                },
+                {
+                    "path": "src/showcase/backgrounds/dot-grid/DotGridDriftLayer.tsx",
+                    "type": "registry:component",
+                    "target": "@ui/dot-grid/DotGridDriftLayer.tsx"
+                },
+                {
+                    "path": "src/showcase/backgrounds/dot-grid/types.ts",
+                    "type": "registry:component",
+                    "target": "@ui/dot-grid/types.ts"
+                },
+                {
+                    "path": "src/showcase/backgrounds/dot-grid/index.ts",
+                    "type": "registry:component",
+                    "target": "@ui/dot-grid/index.ts"
+                }
+            ],
+            "dependencies": ["motion@^12.42.2"],
+            "registryDependencies": ["@kuhaku/cn", "@kuhaku/motion"]
         }
     ]
 }
