@@ -2,6 +2,12 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
+import type { BrowserCommand } from "vitest/node";
+
+/** Moves the mouse off the page, so no element a later test renders starts hovered. */
+const parkPointer: BrowserCommand = async ({ page }) => {
+    await page.mouse.move(-1, -1);
+};
 
 export default defineConfig({
     plugins: [react(), tailwindcss()],
@@ -18,6 +24,7 @@ export default defineConfig({
             headless: true,
             provider: playwright(),
             instances: [{ browser: "chromium" }],
+            commands: { parkPointer },
         },
     },
 });
