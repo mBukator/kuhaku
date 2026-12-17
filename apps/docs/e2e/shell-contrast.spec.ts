@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const SHELL_PAGE_PATHS = [
     "/docs/components/button",
+    "/docs/components/dot-grid",
     "/docs/components",
     "/",
     "/docs",

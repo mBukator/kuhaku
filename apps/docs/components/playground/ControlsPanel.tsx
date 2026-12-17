@@ -5,6 +5,7 @@ import { Select } from "@base-ui/react/select";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import { useId, type ReactNode, type Ref } from "react";
 
+import { isControlDisabled } from "./control-model";
 import type { Control, PlaygroundValue, PlaygroundValues } from "./types";
 
 const FOCUS_RING_CLASS_NAME =
@@ -21,11 +22,14 @@ type ControlsPanelProps = {
     actions?: ReactNode;
     /** Receives focus after Reset, which unmounts the button that had it. */
     headingRef?: Ref<HTMLHeadingElement>;
+    /** Classes merged onto the panel, such as the stage's overlay spacing. */
+    className?: string;
 };
 
 type ControlRowProps = {
     control: Control;
     value: PlaygroundValue;
+    isDisabled: boolean;
     onValueChange: (name: string, value: PlaygroundValue) => void;
 };
 
@@ -34,8 +38,61 @@ type ControlInputProps = ControlRowProps & {
 };
 
 type ControlSelectProps = ControlInputProps & {
-    control: Extract<Control, { kind: "select" }>;
+    control: Extract<Control, { kind: "select" | "color" }>;
 };
+
+type ControlRangeProps = ControlInputProps & {
+    control: Extract<Control, { kind: "range" }>;
+};
+
+/** A color sample beside its name, so the name, not the hue, carries the choice. */
+function ColorSwatch({ color }: { color: string }): React.JSX.Element {
+    return (
+        <span
+            aria-hidden
+            className="size-3.5 shrink-0 rounded-full border border-border"
+            style={{ background: color }}
+        />
+    );
+}
+
+function ControlRange({
+    control,
+    value,
+    isDisabled,
+    inputId,
+    onValueChange,
+}: ControlRangeProps): React.JSX.Element {
+    const current = typeof value === "number" ? value : control.defaultValue;
+
+    return (
+        <div className="flex items-center gap-3">
+            <input
+                type="range"
+                id={inputId}
+                min={control.min}
+                max={control.max}
+                step={control.step}
+                value={current}
+                disabled={isDisabled}
+                onChange={(event) =>
+                    onValueChange(control.name, event.target.valueAsNumber)
+                }
+                className={cn(
+                    "h-8 w-28 cursor-pointer rounded-md accent-primary disabled:cursor-default pointer-coarse:h-11",
+                    FOCUS_RING_CLASS_NAME
+                )}
+            />
+            {/* The input announces its own value; this copy is for sighted readers. */}
+            <span
+                aria-hidden
+                className="w-8 text-right text-sm text-foreground tabular-nums"
+            >
+                {current}
+            </span>
+        </div>
+    );
+}
 
 function ControlSelect({
     control,
@@ -43,9 +100,12 @@ function ControlSelect({
     inputId,
     onValueChange,
 }: ControlSelectProps): React.JSX.Element {
+    const current = typeof value === "string" ? value : control.defaultValue;
+    const isColor = control.kind === "color";
+
     return (
         <Select.Root
-            value={typeof value === "string" ? value : control.defaultValue}
+            value={current}
             onValueChange={(next) => {
                 if (typeof next === "string") onValueChange(control.name, next);
             }}
@@ -59,6 +119,7 @@ function ControlSelect({
                     FOCUS_RING_CLASS_NAME
                 )}
             >
+                {isColor && <ColorSwatch color={current} />}
                 <Select.Value />
                 <Select.Icon className="flex text-muted-foreground">
                     <ChevronDownIcon className="size-4" />
@@ -82,7 +143,10 @@ function ControlSelect({
                                 value={option}
                                 className="flex h-8 cursor-default items-center justify-between gap-6 rounded-md pr-2 pl-2.5 text-sm outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
                             >
-                                <Select.ItemText>{option}</Select.ItemText>
+                                <span className="flex items-center gap-2">
+                                    {isColor && <ColorSwatch color={option} />}
+                                    <Select.ItemText>{option}</Select.ItemText>
+                                </span>
                                 <Select.ItemIndicator className="flex">
                                     <CheckIcon className="size-4" />
                                 </Select.ItemIndicator>
@@ -95,19 +159,32 @@ function ControlSelect({
     );
 }
 
-/** The input that edits one control: a select, a switch or a text field. */
+/** The input that edits one control: a select, a range, a switch or a text field. */
 function ControlInput({
     control,
     value,
+    isDisabled,
     inputId,
     onValueChange,
 }: ControlInputProps): React.JSX.Element {
     switch (control.kind) {
+        case "range":
+            return (
+                <ControlRange
+                    control={control}
+                    value={value}
+                    isDisabled={isDisabled}
+                    inputId={inputId}
+                    onValueChange={onValueChange}
+                />
+            );
         case "select":
+        case "color":
             return (
                 <ControlSelect
                     control={control}
                     value={value}
+                    isDisabled={isDisabled}
                     inputId={inputId}
                     onValueChange={onValueChange}
                 />
@@ -152,6 +229,7 @@ function ControlInput({
 function ControlRow({
     control,
     value,
+    isDisabled,
     onValueChange,
 }: ControlRowProps): React.JSX.Element {
     const inputId = useId();
@@ -164,6 +242,7 @@ function ControlRow({
             <ControlInput
                 control={control}
                 value={value}
+                isDisabled={isDisabled}
                 inputId={inputId}
                 onValueChange={onValueChange}
             />
@@ -177,13 +256,17 @@ export function ControlsPanel({
     onValueChange,
     actions,
     headingRef,
+    className,
 }: ControlsPanelProps): React.JSX.Element {
     const headingId = useId();
 
     return (
         <section
             aria-labelledby={headingId}
-            className="not-prose @container my-6 rounded-xl border bg-card p-4"
+            className={cn(
+                "not-prose @container my-6 rounded-xl border bg-card p-4",
+                className
+            )}
         >
             <div className="mb-4 flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <h2
@@ -195,7 +278,7 @@ export function ControlsPanel({
                     Customize
                 </h2>
                 {actions !== undefined && (
-                    <div className="flex flex-wrap items-center justify-end gap-2 @max-xl:w-full">
+                    <div className="flex flex-wrap items-center justify-end gap-2 @max-xl:w-full @max-xl:justify-start">
                         {actions}
                     </div>
                 )}
@@ -206,6 +289,7 @@ export function ControlsPanel({
                         key={control.name}
                         control={control}
                         value={values[control.name]}
+                        isDisabled={isControlDisabled(control, values)}
                         onValueChange={onValueChange}
                     />
                 ))}

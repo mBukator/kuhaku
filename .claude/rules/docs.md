@@ -66,6 +66,23 @@ components keyed by registry item name:
 `<ApiTable>` and `<InstallCommand>` are expanded by remark plugins (`lib/remark-api-table.ts`,
 `lib/remark-install-command.ts`), so the build fails on an unknown item name or a public prop
 with no JSDoc, and `/llms.mdx` gets the props as a Markdown table and both npm install commands.
+`<ApiTable name="..." type="..." />` lists another exported type instead, such as a nested
+options object (`type="DotGridDrift"`).
+
+Every number prop in a listed type MUST carry `@min`, `@max` and `@step` in its JSDoc, even
+when no playground reads it: `lib/api-reference.ts` throws without them, and on a range with
+`@min` not below `@max`, a `@step` of 0 or less, or a `@default` off the range or its step
+grid. The playground builds its sliders from these tags. The tags belong only on number props;
+on any other type they fail the build too.
+
+A component that fills a surface (Tier 1 backgrounds) gets a full-screen stage at
+`/stage/<name>`: set `hasStage: true` on its `PLAYGROUND_ENTRIES` entry. The playground then
+offers "Open full screen", and the stage overlays Back to docs and a Controls toggle on the
+live component, with settings carried both ways in the query. The stage needs a docs page at
+`/docs/components/<name>` (the build fails without one); every other name 404s. Both links are
+plain `<a>` with a full load, because a soft navigation renders before Next writes the URL. The
+panel starts open only from `lg`, so it never covers the stage on its own; `e2e/stage.spec.ts`
+holds that, and stage specs share their helpers through `e2e/playground.ts`.
 
 The component index (`content/docs/components/index.mdx`) is `<ComponentIndex />`, expanded by
 `lib/remark-component-index.ts` into one heading and one dense list of names per `(group)`

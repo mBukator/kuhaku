@@ -4,7 +4,8 @@ import { Button, type ButtonProps } from "@/components/ui/button";
 import { PlayIcon, PlusIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
-import { ACTION_CLASS_NAME, Playground } from "../Playground";
+import { ACTION_CLASS_NAME } from "../action-class-name";
+import { Playground } from "../Playground";
 import type {
     ControlOverrides,
     IconComponents,
@@ -105,6 +106,7 @@ function isConfirmation(state: PlaygroundValue | undefined): boolean {
 
 export function ButtonPlayground({
     properties,
+    frame,
 }: PlaygroundEntryProps): React.JSX.Element {
     const [isReplaying, setIsReplaying] = useState(false);
     const replayIdRef = useRef<number | null>(null);
@@ -134,6 +136,7 @@ export function ButtonPlayground({
                     defaults
                 )
             }
+            frame={frame}
             renderActions={(values) =>
                 isConfirmation(values.state) ? (
                     <button

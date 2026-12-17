@@ -1,0 +1,71 @@
+---
+title: DotGrid
+description: The structural ground, made faintly visible. A field of dots behind your content that can drift slowly.
+---
+
+DotGrid puts a field of dots behind its children. The empty space reads as a surface without competing with the content on it.
+
+<ComponentPlayground name="dot-grid" />
+
+## Installation
+
+<InstallCommand name="dot-grid" />
+
+## Usage
+
+```tsx
+import { DotGrid } from "@/components/ui/dot-grid";
+
+<DotGrid className="grid h-screen place-items-center bg-background">
+    <h1 className="relative rounded-full bg-background px-3 py-1">
+        The space is the material.
+    </h1>
+</DotGrid>;
+```
+
+DotGrid renders a `div` and passes every `div` attribute through. Size it and give it a background with `className`; the `color` prop colors the dots. The dots draw behind the children and above DotGrid's own background, so a `bg-*` class on DotGrid sits under them.
+
+### Drift
+
+`drift` slides the field diagonally down and right at a constant speed, in a seamless loop: each pass covers one tile, so the end of a loop matches its start. `true` uses 6 pixels per second; `{ speed }` sets your own.
+
+```tsx
+<DotGrid drift={{ speed: 12 }}>...</DotGrid>
+```
+
+## Tuning
+
+<ApiTable name="dot-grid" />
+
+### Drift options
+
+The object form of `drift` takes these keys.
+
+<ApiTable name="dot-grid" type="DotGridDrift" />
+
+## Motion behavior
+
+DotGrid is Tier 1: the motion is the component, so it exposes tuning props instead of following the `--motion-*` tokens. It lives behind content, never on a control.
+
+| Mode                   | Behavior                                                           |
+| ---------------------- | ------------------------------------------------------------------ |
+| At rest                | A CSS background, with no canvas and no JavaScript                 |
+| `drift`                | Translates one tile per loop, linear, on `transform` only          |
+| Offscreen              | The drift pauses, and resumes when the grid scrolls back into view |
+| Reduced motion, strict | The drift stops and the grid holds its resting frame               |
+
+## Accessibility
+
+- The dots are decoration and hidden from assistive technology. Your children keep their own roles and names.
+- DotGrid takes no focus and catches no pointer input, so everything above it stays reachable.
+- Text over the dots needs a surface of its own. Drawn straight on the grid, a letter sits partly on a dot and partly on the page, so its contrast has no single value to measure, and a drifting field crosses it. Put the text on `relative bg-background`, as the examples do: the background holds the contrast at foreground on background, and `relative` lifts it above the dot layer, which contrast audits such as axe otherwise report as overlapping the text.
+
+[16 axe checks: with and without drift, with border and `currentColor` dots, in 4 color modes, each with text and a button on their own surface](https://github.com/mBukator/kuhaku/blob/main/packages/registry/src/showcase/backgrounds/dot-grid/DotGrid.axe.test.tsx).
+
+## Examples
+
+### Drift
+
+A tighter grid at 12 pixels per second, in `--muted-foreground`, with its caption on a surface of its own.
+
+<ComponentPreview name="dot-grid-drift" />

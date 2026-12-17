@@ -1,0 +1,40 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "dot-grid",
+  "title": "DotGrid",
+  "description": "The structural ground, made faintly visible. A field of dots behind your content that can drift slowly.",
+  "dependencies": [
+    "motion@^12.42.2"
+  ],
+  "registryDependencies": [
+    "@kuhaku/cn",
+    "@kuhaku/motion"
+  ],
+  "files": [
+    {
+      "path": "src/showcase/backgrounds/dot-grid/DotGrid.tsx",
+      "content": "import { cn } from \"@/lib/cn\";\nimport type { CSSProperties } from \"react\";\n\nimport { DotGridDriftLayer } from \"./DotGridDriftLayer\";\nimport type { DotGridDrift, DotGridProps } from \"./types\";\n\nconst DEFAULT_DRIFT_SPEED = 6;\nconst MIN_DRIFT_SPEED = 1;\nconst DOT_LAYER_CLASS_NAME = \"pointer-events-none absolute inset-0 -z-10\";\n\nfunction resolveDriftSpeed(drift: boolean | DotGridDrift): number | undefined {\n    if (drift === true) return DEFAULT_DRIFT_SPEED;\n    if (drift === false) return undefined;\n\n    const speed = drift.speed ?? DEFAULT_DRIFT_SPEED;\n\n    return Number.isFinite(speed)\n        ? Math.max(MIN_DRIFT_SPEED, speed)\n        : DEFAULT_DRIFT_SPEED;\n}\n\nexport function DotGrid({\n    gap = 24,\n    size = 1.5,\n    color = \"var(--border)\",\n    drift = false,\n    className,\n    children,\n    ...props\n}: DotGridProps): React.JSX.Element {\n    const speedPixelsPerSecond = resolveDriftSpeed(drift);\n    const dotRadiusPixels = size / 2;\n    const tileStyle: CSSProperties = {\n        backgroundImage: `radial-gradient(circle, ${color} ${dotRadiusPixels}px, transparent ${dotRadiusPixels + 0.5}px)`,\n        backgroundSize: `${gap}px ${gap}px`,\n    };\n\n    return (\n        <div {...props} className={cn(\"relative isolate overflow-hidden\", className)}>\n            {speedPixelsPerSecond === undefined ? (\n                <div aria-hidden className={DOT_LAYER_CLASS_NAME} style={tileStyle} />\n            ) : (\n                <DotGridDriftLayer\n                    gap={gap}\n                    speedPixelsPerSecond={speedPixelsPerSecond}\n                    className={DOT_LAYER_CLASS_NAME}\n                    style={tileStyle}\n                />\n            )}\n            {children}\n        </div>\n    );\n}\n",
+      "type": "registry:component",
+      "target": "@ui/dot-grid/DotGrid.tsx"
+    },
+    {
+      "path": "src/showcase/backgrounds/dot-grid/DotGridDriftLayer.tsx",
+      "content": "\"use client\";\n\nimport { useMotionSuppressed } from \"@/lib/motion\";\nimport { animate } from \"motion/react\";\nimport { useEffect, useRef, type CSSProperties } from \"react\";\n\ntype DotGridDriftLayerProps = {\n    gap: number;\n    speedPixelsPerSecond: number;\n    className: string;\n    style: CSSProperties;\n};\n\nexport function DotGridDriftLayer({\n    gap,\n    speedPixelsPerSecond,\n    className,\n    style,\n}: DotGridDriftLayerProps): React.JSX.Element {\n    const layerRef = useRef<HTMLDivElement>(null);\n    const isMotionSuppressed = useMotionSuppressed();\n\n    useEffect(() => {\n        const layer = layerRef.current;\n        if (layer === null || isMotionSuppressed) return;\n\n        const controls = animate(\n            layer,\n            { transform: [\"translate(0px, 0px)\", `translate(${gap}px, ${gap}px)`] },\n            { duration: gap / speedPixelsPerSecond, ease: \"linear\", repeat: Infinity }\n        );\n        const observer = new IntersectionObserver((entries) => {\n            if (entries.at(-1)?.isIntersecting === true) controls.play();\n            else controls.pause();\n        });\n        observer.observe(layer);\n\n        return () => {\n            observer.disconnect();\n            controls.cancel();\n        };\n    }, [gap, speedPixelsPerSecond, isMotionSuppressed]);\n\n    // One tile larger up and left, so the translation never exposes an empty edge.\n    const driftStyle: CSSProperties = { ...style, top: -gap, left: -gap };\n\n    return <div ref={layerRef} aria-hidden className={className} style={driftStyle} />;\n}\n",
+      "type": "registry:component",
+      "target": "@ui/dot-grid/DotGridDriftLayer.tsx"
+    },
+    {
+      "path": "src/showcase/backgrounds/dot-grid/types.ts",
+      "content": "import type { ComponentProps } from \"react\";\n\nexport type DotGridDrift = {\n    /**\n     * How fast the field drifts, in pixels per second. Values below 1 drift at 1, and a\n     * value that is not a finite number uses the default.\n     *\n     * @default 6\n     * @min 1\n     * @max 40\n     * @step 1\n     */\n    speed?: number;\n};\n\nexport type DotGridProps = ComponentProps<\"div\"> & {\n    /**\n     * Distance between dot centers in pixels.\n     *\n     * @default 24\n     * @min 8\n     * @max 64\n     * @step 1\n     */\n    gap?: number;\n    /**\n     * Diameter of each dot in pixels.\n     *\n     * @default 1.5\n     * @min 0.5\n     * @max 4\n     * @step 0.5\n     */\n    size?: number;\n    /**\n     * Any CSS color for the dots. The default follows the theme's border color, so\n     * the grid stays faint in both color modes. Pass `\"currentColor\"` to drive the\n     * dots from a `text-*` class instead.\n     *\n     * @default \"var(--border)\"\n     */\n    color?: string;\n    /**\n     * Moves the field slowly and steadily, one tile per loop. `true` drifts at the\n     * default speed; an object such as `{ speed: 12 }` sets the speed. The grid holds\n     * still under reduced motion and strict mode, and pauses while offscreen.\n     *\n     * @default false\n     */\n    drift?: boolean | DotGridDrift;\n};\n",
+      "type": "registry:component",
+      "target": "@ui/dot-grid/types.ts"
+    },
+    {
+      "path": "src/showcase/backgrounds/dot-grid/index.ts",
+      "content": "export { DotGrid } from \"./DotGrid\";\nexport type { DotGridDrift, DotGridProps } from \"./types\";\n",
+      "type": "registry:component",
+      "target": "@ui/dot-grid/index.ts"
+    }
+  ],
+  "type": "registry:component"
+}

@@ -1,4 +1,4 @@
-import type { ApiProperty } from "@/lib/api-reference";
+import type { ApiProperty, ApiRange } from "@/lib/api-reference";
 
 import type {
     Control,
@@ -7,7 +7,7 @@ import type {
     PlaygroundValues,
 } from "./types";
 
-/** Parses a prop's `@default`; throws unless it is a JSON string or boolean. */
+/** Parses a prop's `@default`; throws unless it is a JSON string, boolean or number. */
 export function parseDefault(property: ApiProperty): PlaygroundValue | undefined {
     if (property.defaultValue === undefined) return;
 
@@ -22,13 +22,29 @@ export function parseDefault(property: ApiProperty): PlaygroundValue | undefined
         );
     }
 
-    if (typeof parsed === "string" || typeof parsed === "boolean") {
+    if (
+        typeof parsed === "string" ||
+        typeof parsed === "boolean" ||
+        typeof parsed === "number"
+    ) {
         return parsed;
     }
 
     throw new Error(
-        `${property.name}: @default ${property.defaultValue} is not a JSON string or boolean`
+        `${property.name}: @default ${property.defaultValue} is not a JSON string, boolean or number`
     );
+}
+
+/** A range control for a number prop; api-reference has already checked its range and default. */
+function toRangeControl(property: ApiProperty, range: ApiRange): Control {
+    const defaultValue = parseDefault(property);
+    if (typeof defaultValue !== "number") {
+        throw new Error(
+            `${property.name}: a number prop needs a @default to become a range`
+        );
+    }
+
+    return { name: property.name, kind: "range", ...range, defaultValue };
 }
 
 /** Throws when two controls share a name, since they would share one value and one URL key. */
@@ -44,8 +60,8 @@ function assertUniqueNames(controls: Control[]): void {
 }
 
 /**
- * Builds the playground's controls from a component's public props: a select per
- * string-literal union, a switch per boolean, then the entry's extras. Throws on a
+ * Builds the playground's controls from a component's public props: a range per number,
+ * a select per string-literal union, a switch per boolean, then the entry's extras. Throws on a
  * `@default` that does not fit its prop, or on two controls with one name.
  */
 export function toControls(
@@ -56,6 +72,10 @@ export function toControls(
 
     for (const property of properties) {
         if (overrides.exclude.includes(property.name)) continue;
+        if (property.range !== undefined) {
+            controls.push(toRangeControl(property, property.range));
+            continue;
+        }
 
         const defaultValue = parseDefault(property);
 
@@ -108,4 +128,11 @@ export function toDefaultValues(controls: Control[]): PlaygroundValues {
     return Object.fromEntries(
         controls.map(({ name, defaultValue }) => [name, defaultValue])
     );
+}
+
+/** Whether a range waits on a switch that is off. */
+export function isControlDisabled(control: Control, values: PlaygroundValues): boolean {
+    if (control.kind !== "range" || control.enabledBy === undefined) return false;
+
+    return values[control.enabledBy] !== true;
 }

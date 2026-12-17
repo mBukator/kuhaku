@@ -4,6 +4,7 @@ import { ActionGroup } from "./button/ActionGroup";
 import { AsyncSubmit } from "./button/AsyncSubmit";
 import { IconOnly } from "./button/IconOnly";
 import { LinkAsButton } from "./button/LinkAsButton";
+import { Drift } from "./dot-grid/Drift";
 
 type Demo = {
     /** The demo rendered in the Preview tab. */
@@ -29,6 +30,10 @@ export const DEMOS = {
     "button-link": {
         component: LinkAsButton,
         sourcePath: "button/LinkAsButton.tsx",
+    },
+    "dot-grid-drift": {
+        component: Drift,
+        sourcePath: "dot-grid/Drift.tsx",
     },
 } satisfies Record<string, Demo>;
 
