@@ -49,7 +49,10 @@ in a browser, with the shipped token CSS, never against jsdom's imitation of lay
 - Harness code lives in `packages/registry/test/` and is imported through the `#test/*` subpath
   (`import { runAxe } from "#test/axe"`), never through `@/`, which is the adopter's alias space.
 - `test/setup.ts` loads `test/styles.css` (the token layer plus `@source "../src"`), registers
-  `toHaveNoViolations`, and resets the color mode after each test.
+  `toHaveNoViolations`, and after each test resets the color mode and moves the mouse off the
+  page (the `parkPointer` command in `vitest.config.ts`). Chromium hovers an element that
+  renders under a resting pointer, so a pointer left by one test would put the next test's
+  control in its hover state. `test/pointer.test.ts` guards this.
 
 ## Rules
 
