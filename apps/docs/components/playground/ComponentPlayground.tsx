@@ -3,6 +3,7 @@ import { cache, type ComponentType } from "react";
 
 import { ButtonPlayground } from "./entries/ButtonPlayground";
 import { DotGridPlayground } from "./entries/DotGridPlayground";
+import { LabelPlayground } from "./entries/LabelPlayground";
 import type { PlaygroundEntryProps } from "./types";
 
 const readCachedApiReference = cache((itemName: string, typeName?: string) =>
@@ -25,6 +26,7 @@ const PLAYGROUND_ENTRIES = {
         relatedTypes: ["DotGridDrift"],
         hasStage: true,
     },
+    label: { entry: LabelPlayground, relatedTypes: [], hasStage: false },
 } satisfies Record<string, PlaygroundEntry>;
 
 /** The registry items with a full-screen stage at `/stage/<name>`. */

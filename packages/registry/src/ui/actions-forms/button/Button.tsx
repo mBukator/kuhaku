@@ -9,6 +9,8 @@ import {
     duration,
     ease,
     hold,
+    SHAKE_OFFSETS,
+    SHAKE_SECONDS,
     springs,
     useMotionSuppressed,
     withSuppression,
@@ -24,9 +26,6 @@ import type { ButtonProps, ButtonRenderedElement, ButtonState } from "./types";
 const PRESS_SCALE = 0.97;
 const PRESS_DURATION_SECONDS = 0.1;
 const HOVER_LIFT_PX = -1;
-
-const SHAKE_OFFSETS = [0, -4, 4, -4, 4, -4, 4, 0];
-const SHAKE_SECONDS = 0.24;
 
 const CHECK_DRAW_DELAY = SWAP_ENTER_DELAY + hold.tight;
 

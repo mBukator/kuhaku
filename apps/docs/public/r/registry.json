@@ -167,6 +167,91 @@
             ]
         },
         {
+            "name": "label",
+            "type": "registry:component",
+            "title": "Label",
+            "description": "Accessible naming for controls. A required field is marked for sight and for assistive technology alike.",
+            "files": [
+                {
+                    "path": "src/ui/actions-forms/label/Label.tsx",
+                    "type": "registry:component",
+                    "target": "@ui/label/Label.tsx"
+                },
+                {
+                    "path": "src/ui/actions-forms/label/field-context.ts",
+                    "type": "registry:component",
+                    "target": "@ui/label/field-context.ts"
+                },
+                {
+                    "path": "src/ui/actions-forms/label/types.ts",
+                    "type": "registry:component",
+                    "target": "@ui/label/types.ts"
+                },
+                {
+                    "path": "src/ui/actions-forms/label/index.ts",
+                    "type": "registry:component",
+                    "target": "@ui/label/index.ts"
+                }
+            ],
+            "dependencies": ["@base-ui/react@^1.7.0"],
+            "registryDependencies": ["@kuhaku/cn"]
+        },
+        {
+            "name": "field",
+            "type": "registry:component",
+            "title": "Field",
+            "description": "Validation-aware form structure. Errors arrive in a reserved line, and a rejected submit shakes the field that failed.",
+            "files": [
+                {
+                    "path": "src/ui/actions-forms/field/Field.tsx",
+                    "type": "registry:component",
+                    "target": "@ui/field/Field.tsx"
+                },
+                {
+                    "path": "src/ui/actions-forms/field/Fieldset.tsx",
+                    "type": "registry:component",
+                    "target": "@ui/field/Fieldset.tsx"
+                },
+                {
+                    "path": "src/ui/actions-forms/field/Form.tsx",
+                    "type": "registry:component",
+                    "target": "@ui/field/Form.tsx"
+                },
+                {
+                    "path": "src/ui/actions-forms/field/form-context.ts",
+                    "type": "registry:component",
+                    "target": "@ui/field/form-context.ts"
+                },
+                {
+                    "path": "src/ui/actions-forms/field/use-rejection-shake.ts",
+                    "type": "registry:component",
+                    "target": "@ui/field/use-rejection-shake.ts"
+                },
+                {
+                    "path": "src/ui/actions-forms/field/types.ts",
+                    "type": "registry:component",
+                    "target": "@ui/field/types.ts"
+                },
+                {
+                    "path": "src/ui/actions-forms/field/field-parts.ts",
+                    "type": "registry:component",
+                    "target": "@ui/field/field-parts.ts"
+                },
+                {
+                    "path": "src/ui/actions-forms/field/fieldset-parts.ts",
+                    "type": "registry:component",
+                    "target": "@ui/field/fieldset-parts.ts"
+                },
+                {
+                    "path": "src/ui/actions-forms/field/index.ts",
+                    "type": "registry:component",
+                    "target": "@ui/field/index.ts"
+                }
+            ],
+            "dependencies": ["@base-ui/react@^1.7.0", "motion@^12.42.2"],
+            "registryDependencies": ["@kuhaku/cn", "@kuhaku/motion", "@kuhaku/label"]
+        },
+        {
             "name": "dot-grid",
             "type": "registry:component",
             "title": "DotGrid",

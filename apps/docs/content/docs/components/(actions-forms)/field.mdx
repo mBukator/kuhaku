@@ -1,0 +1,165 @@
+---
+title: Field
+description: A labeled control with its help text and errors, validated on submit, with motion that points at what to fix.
+---
+
+Field groups one control with its label and its message line. Form validates every field on submit and calls you only when all of them pass.
+
+Submit the form empty to see a rejection, or submit `ada@example.com` to see a server error replace the description.
+
+<ComponentPreview name="field-sign-up" />
+
+## Installation
+
+<InstallCommand name="field" />
+
+## Usage
+
+```tsx
+import { Button } from "@/components/ui/button";
+import { Field, Form } from "@/components/ui/field";
+
+<Form onFormSubmit={(values) => save(values)}>
+    <Field.Root
+        name="email"
+        validate={(value) => (value === "" ? "Enter your email." : null)}
+    >
+        <Field.Label required>Email</Field.Label>
+        <Field.Control />
+        <Field.Message>
+            <Field.Description>Kuhaku sends receipts here.</Field.Description>
+            <Field.Error />
+        </Field.Message>
+    </Field.Root>
+    <Button type="submit">Save</Button>
+</Form>;
+```
+
+`Field.Label` is [Label](/docs/components/label). `Field.Control` is the text input. `Field.Message` holds the description and the error in one line.
+
+### Validation
+
+`validate` returns the error message for a value, or `null` when it is valid. Fields validate on submit by default, so nobody sees an error for a field they have not finished. After a rejected submit they validate on every change, so the error clears the moment the value is fixed. Set `validationMode` on the form, or on one field to override it.
+
+A rejected submit never reaches `onFormSubmit`. Focus moves to the first invalid control, and each invalid control shakes once.
+
+`validate` is synchronous. Check anything that needs the server, such as whether an email is taken, in `onFormSubmit`, and return the result through `errors`.
+
+### Server errors
+
+`errors` takes messages keyed by field name. Each shows under its field, styled like a validation error, and clears when that field's value changes.
+
+```tsx
+const [errors, setErrors] = useState<FormErrors>({});
+
+async function handleSubmit(values: FormValues): Promise<void> {
+    const result = await createAccount(values);
+    setErrors(result.errors ?? {});
+}
+
+<Form errors={errors} onFormSubmit={(values) => void handleSubmit(values)}>
+    {fields}
+</Form>;
+```
+
+### The message line
+
+`Field.Message` reserves one 20px line under the control. The description holds it at rest; when an error shows, the description gives way and the error takes its place in the same line, so a one-line error never moves the form below. Keep errors to one line: a longer one wraps and pushes the form down. A field that is invalid with no error to show keeps its description.
+
+One line holds one error. Two `Field.Error` parts that match at the same time print over each other, so give each a `match` that excludes the others, or return a single message from `validate`. The line is a polite live region, so the error is announced without interrupting.
+
+### State from another library
+
+When validity lives elsewhere, such as in a form library or a store, set `invalid` on the field. Inside `Form` it counts as a failed check: a submit is rejected, focus moves to the control and the control shakes, so `onFormSubmit` waits until you clear it. The message is yours too: pass it as the children of `Field.Error` with `match` set, since only your code knows when it applies.
+
+`match={false}` is the same as no `match`: the error still shows for a failed check or a server error, with your children in place of the message. When a field has more than one source, choose the children by cause, such as `{isInvalid ? "Use lowercase letters." : undefined}`. Undefined children fall back to the validation or server message.
+
+```tsx
+<Field.Root name="handle" invalid={isInvalid}>
+    <Field.Label>Handle</Field.Label>
+    <Field.Control value={handle} onChange={(event) => setHandle(event.target.value)} />
+    <Field.Message>
+        <Field.Error match={isInvalid}>
+            Use lowercase letters, numbers and hyphens.
+        </Field.Error>
+    </Field.Message>
+</Field.Root>
+```
+
+### Fieldsets
+
+`Fieldset.Root` groups related fields under a `Fieldset.Legend`, which names the group for assistive technology. Fields inside it keep the form's 24px rhythm.
+
+### Custom controls
+
+`useRejectionShake(ref)` gives a control of your own the shake `Field.Control` has: inside a form, it shakes the referenced element after each rejected submit while that element, or anything inside it, is invalid and not disabled.
+
+## API reference
+
+### Form
+
+<ApiTable name="field" type="FormProps" />
+
+Form accepts every `<form>` attribute. It sets `noValidate`, so the browser's own error bubbles never appear beside Kuhaku's.
+
+### Field.Root
+
+<ApiTable name="field" type="FieldRootProps" />
+
+### Field.Error
+
+<ApiTable name="field" type="FieldErrorProps" />
+
+The other parts take their element's attributes: `Field.Control` an `<input>`, `Field.Description` a `<p>`, `Field.Message` and `Fieldset.Legend` a `<div>`, and `Fieldset.Root` a `<fieldset>`.
+
+## Motion behavior
+
+Field has no motion props. It is tuned only through `--motion-*` tokens.
+
+| Interaction     | Motion                                                     | Timing                                        |
+| --------------- | ---------------------------------------------------------- | --------------------------------------------- |
+| Focus           | The ring fades in and the border takes the ring color      | 150ms in, 100ms out, `ease-in-out`            |
+| Invalid         | The border recolors to the danger color                    | 250ms `ease-in-out`                           |
+| Message swap    | The description fades out, the error fades in, 2px of rise | 100ms exit, 50ms hold, 150ms entrance (300ms) |
+| Rejected submit | Each invalid control shakes ±4px for three cycles          | 240ms                                         |
+
+The shake carries causality: it answers the submit and points at the control that stopped it. The recolor is slower than focus because it reports a state, not an input.
+
+Reduced motion and strict mode cut every transition to instant, and a rejected submit does not shake. Strict mode draws a solid outline on the focused control.
+
+On coarse pointers the control grows to 44px with 16px text, which keeps mobile browsers from zooming into the field.
+
+## Accessibility
+
+- `Field.Label` names the control. A required label sets `aria-required`; its marker stays out of the name.
+- An invalid control sets `aria-invalid`. Its `aria-describedby` names the description, and the error while it shows.
+- The error is announced through the polite live region in `Field.Message`.
+- The error is text beside the red border, so color is never the only signal.
+- A rejected submit moves focus to the first invalid control.
+- A disabled field disables its control, dims its label and skips `validate` and the built-in checks. It never blocks a submit, and `onFormSubmit` receives no value for it. An `invalid` prop or a server error still colors its border, so clear them when you disable a field.
+
+| Key     | Action                                                  |
+| ------- | ------------------------------------------------------- |
+| `Tab`   | Moves focus to the next control, skipping disabled ones |
+| `Enter` | Submits the form from a control, validating every field |
+
+[20 axe checks: 5 states (rest, rejected, server error, invalid with match, disabled) in 4 color modes](https://github.com/mBukator/kuhaku/blob/main/packages/registry/src/ui/actions-forms/field/Field.axe.test.tsx).
+
+## Examples
+
+### Fieldset
+
+Three fields grouped under one legend. The disabled country field dims with its label and keeps its value.
+
+<ComponentPreview name="field-fieldset" />
+
+### State from another library
+
+`invalid` and a matched error, driven by component state. Type an uppercase letter to see it.
+
+<ComponentPreview name="field-external-state" />
+
+## Related
+
+- Label - the same label outside a field, paired with a control by `htmlFor`.
+- Button - the submit action. Its `state` reports the request once the form passes.

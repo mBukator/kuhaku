@@ -1,0 +1,72 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "field",
+  "title": "Field",
+  "description": "Validation-aware form structure. Errors arrive in a reserved line, and a rejected submit shakes the field that failed.",
+  "dependencies": [
+    "@base-ui/react@^1.7.0",
+    "motion@^12.42.2"
+  ],
+  "registryDependencies": [
+    "@kuhaku/cn",
+    "@kuhaku/motion",
+    "@kuhaku/label"
+  ],
+  "files": [
+    {
+      "path": "src/ui/actions-forms/field/Field.tsx",
+      "content": "\"use client\";\n\nimport { FieldContext, useFieldContext } from \"@/components/ui/label\";\nimport { cn } from \"@/lib/cn\";\nimport { Field as BaseField } from \"@base-ui/react/field\";\nimport { useMemo, useRef, useState } from \"react\";\n\nimport type {\n    FieldControlProps,\n    FieldDescriptionProps,\n    FieldErrorProps,\n    FieldMessageProps,\n    FieldRootProps,\n} from \"./types\";\nimport { useRejectionShake } from \"./use-rejection-shake\";\n\nconst MESSAGE_ENTER_DELAY =\n    \"delay-[calc(var(--motion-duration-fast)*2/3_+_var(--motion-hold-tight))]\";\n\nconst CONTROL_FRAME_CLASS = cn(\n    \"relative flex w-full rounded-md\",\n    \"after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:content-['']\",\n    \"after:shadow-[0_0_0_2px_var(--background),0_0_0_5px_var(--ring)]\",\n    \"after:opacity-0 after:transition-opacity after:ease-in-out\",\n    \"after:duration-[calc(var(--motion-duration-fast)*2/3)]\",\n    \"has-focus-visible:after:opacity-100 has-focus-visible:after:duration-fast\"\n);\n\nconst CONTROL_CLASS = cn(\n    \"h-10 w-full min-w-0 rounded-[inherit] border border-input bg-transparent px-3\",\n    \"text-sm text-foreground placeholder:text-muted-foreground\",\n    \"pointer-coarse:h-11 pointer-coarse:text-base\",\n    \"transition-colors duration-[calc(var(--motion-duration-fast)*2/3)] ease-in-out\",\n    \"focus-visible:border-ring focus-visible:shadow-none focus-visible:duration-fast\",\n    \"data-invalid:border-danger data-invalid:duration-default\",\n    \"data-disabled:cursor-not-allowed data-disabled:opacity-50\"\n);\n\nconst MESSAGE_CLASS =\n    \"group/message -mt-1 grid min-h-5 text-sm leading-5 [grid-template-areas:'message'] *:[grid-area:message]\";\n\nconst DESCRIPTION_CLASS = cn(\n    \"text-muted-foreground transition-[opacity,translate] duration-fast ease-out\",\n    MESSAGE_ENTER_DELAY,\n    \"group-has-[[data-field-error]:not([data-ending-style],:empty)]/message:translate-y-0.5\",\n    \"group-has-[[data-field-error]:not([data-ending-style],:empty)]/message:opacity-0\",\n    \"group-has-[[data-field-error]:not([data-ending-style],:empty)]/message:delay-0\",\n    \"group-has-[[data-field-error]:not([data-ending-style],:empty)]/message:ease-in-out\",\n    \"group-has-[[data-field-error]:not([data-ending-style],:empty)]/message:duration-[calc(var(--motion-duration-fast)*2/3)]\"\n);\n\nconst ERROR_CLASS = cn(\n    \"relative z-10 text-danger transition-[opacity,translate] duration-fast ease-out\",\n    MESSAGE_ENTER_DELAY,\n    \"data-starting-style:translate-y-0.5 data-starting-style:opacity-0\",\n    \"data-ending-style:translate-y-0.5 data-ending-style:opacity-0\",\n    \"data-ending-style:delay-0 data-ending-style:ease-in-out\",\n    \"data-ending-style:duration-[calc(var(--motion-duration-fast)*2/3)]\"\n);\n\n/** Groups one control with its label and messages, and validates its value. */\nexport function FieldRoot({\n    validate,\n    className,\n    ...props\n}: FieldRootProps): React.JSX.Element {\n    const [isRequired, setIsRequired] = useState(false);\n    const fieldContext = useMemo(() => ({ isRequired, setIsRequired }), [isRequired]);\n\n    return (\n        <FieldContext value={fieldContext}>\n            <BaseField.Root\n                {...props}\n                validate={validate ? (value) => validate(value) : undefined}\n                className={cn(\"flex flex-col gap-3\", className)}\n            />\n        </FieldContext>\n    );\n}\n\n/** The field's text input. It shakes when a submit is rejected because of it. */\nexport function FieldControl({\n    className,\n    ...props\n}: FieldControlProps): React.JSX.Element {\n    const frameRef = useRef<HTMLSpanElement>(null);\n    const field = useFieldContext();\n    useRejectionShake(frameRef);\n\n    return (\n        <span ref={frameRef} className={CONTROL_FRAME_CLASS}>\n            <BaseField.Control\n                aria-required={field?.isRequired ? true : undefined}\n                {...props}\n                className={cn(CONTROL_CLASS, className)}\n            />\n        </span>\n    );\n}\n\n/** Holds the description and errors in one reserved line and announces changes politely. */\nexport function FieldMessage({\n    className,\n    ...props\n}: FieldMessageProps): React.JSX.Element {\n    return <div aria-live=\"polite\" {...props} className={cn(MESSAGE_CLASS, className)} />;\n}\n\n/** Help text for the control. It gives way to an error while one shows. */\nexport function FieldDescription({\n    className,\n    ...props\n}: FieldDescriptionProps): React.JSX.Element {\n    return (\n        <BaseField.Description {...props} className={cn(DESCRIPTION_CLASS, className)} />\n    );\n}\n\n/** Shows why the field is invalid: the validation message, or its own children. */\nexport function FieldError({\n    className,\n    children,\n    ...props\n}: FieldErrorProps): React.JSX.Element {\n    return (\n        <BaseField.Error\n            {...props}\n            {...(children === undefined ? {} : { children })}\n            data-field-error=\"\"\n            className={cn(ERROR_CLASS, className)}\n        />\n    );\n}\n",
+      "type": "registry:component",
+      "target": "@ui/field/Field.tsx"
+    },
+    {
+      "path": "src/ui/actions-forms/field/Fieldset.tsx",
+      "content": "\"use client\";\n\nimport { cn } from \"@/lib/cn\";\nimport { Fieldset as BaseFieldset } from \"@base-ui/react/fieldset\";\n\nimport type { FieldsetLegendProps, FieldsetRootProps } from \"./types\";\n\n/** Groups related fields under one legend. */\nexport function FieldsetRoot({\n    className,\n    ...props\n}: FieldsetRootProps): React.JSX.Element {\n    return (\n        <BaseFieldset.Root\n            {...props}\n            className={cn(\"m-0 flex min-w-0 flex-col gap-6 border-0 p-0\", className)}\n        />\n    );\n}\n\n/** Names the fieldset for sighted readers and assistive technology alike. */\nexport function FieldsetLegend({\n    className,\n    ...props\n}: FieldsetLegendProps): React.JSX.Element {\n    return (\n        <BaseFieldset.Legend\n            {...props}\n            className={cn(\"text-base leading-6 font-medium text-foreground\", className)}\n        />\n    );\n}\n",
+      "type": "registry:component",
+      "target": "@ui/field/Fieldset.tsx"
+    },
+    {
+      "path": "src/ui/actions-forms/field/Form.tsx",
+      "content": "\"use client\";\n\nimport { cn } from \"@/lib/cn\";\nimport { Form as BaseForm } from \"@base-ui/react/form\";\nimport { useMemo, useState, type SubmitEvent } from \"react\";\n\nimport { FormContext } from \"./form-context\";\nimport type { FormProps } from \"./types\";\n\n/** Validates its fields on submit and calls `onFormSubmit` once every field is valid. */\nexport function Form({\n    className,\n    onSubmitCapture,\n    onFormSubmit,\n    ...props\n}: FormProps): React.JSX.Element {\n    const [submitAttempt, setSubmitAttempt] = useState(0);\n    const formContext = useMemo(() => ({ submitAttempt }), [submitAttempt]);\n\n    function handleSubmitCapture(event: SubmitEvent<HTMLFormElement>): void {\n        setSubmitAttempt((attempt) => attempt + 1);\n        onSubmitCapture?.(event);\n    }\n\n    return (\n        <FormContext value={formContext}>\n            <BaseForm\n                {...props}\n                className={cn(\"flex flex-col gap-6\", className)}\n                onSubmitCapture={handleSubmitCapture}\n                onFormSubmit={onFormSubmit ? (values) => onFormSubmit(values) : undefined}\n            />\n        </FormContext>\n    );\n}\n",
+      "type": "registry:component",
+      "target": "@ui/field/Form.tsx"
+    },
+    {
+      "path": "src/ui/actions-forms/field/form-context.ts",
+      "content": "\"use client\";\n\nimport { createContext, use } from \"react\";\n\nexport type FormContextValue = { submitAttempt: number };\nexport const FormContext = createContext<FormContextValue>({ submitAttempt: 0 });\n\nexport function useFormContext(): FormContextValue {\n    return use(FormContext);\n}\n",
+      "type": "registry:component",
+      "target": "@ui/field/form-context.ts"
+    },
+    {
+      "path": "src/ui/actions-forms/field/use-rejection-shake.ts",
+      "content": "\"use client\";\n\nimport {\n    ease,\n    SHAKE_OFFSETS,\n    SHAKE_SECONDS,\n    useMotionSuppressed,\n    withSuppression,\n} from \"@/lib/motion\";\nimport { animate, type AnimationPlaybackControls } from \"motion/react\";\nimport { useEffect, useEffectEvent, type RefObject } from \"react\";\n\nimport { useFormContext } from \"./form-context\";\n\nconst REJECTED_SELECTOR = \"[data-invalid]:not([data-disabled])\";\n\n/** Shakes the target once per rejected submit while it or a descendant is invalid. */\nexport function useRejectionShake(targetRef: RefObject<HTMLElement | null>): void {\n    const { submitAttempt } = useFormContext();\n    const isSuppressed = useMotionSuppressed();\n\n    const shakeIfInvalid = useEffectEvent((): AnimationPlaybackControls | undefined => {\n        const target = targetRef.current;\n        if (target === null) return undefined;\n\n        const isInvalid =\n            target.matches(REJECTED_SELECTOR) ||\n            target.querySelector(REJECTED_SELECTOR) !== null;\n        if (!isInvalid) return undefined;\n\n        const shake = withSuppression(\n            { duration: SHAKE_SECONDS, ease: ease.inOut },\n            isSuppressed\n        );\n\n        return animate(target, { x: SHAKE_OFFSETS }, shake);\n    });\n\n    useEffect(() => {\n        if (submitAttempt === 0) return;\n\n        let controls: AnimationPlaybackControls | undefined;\n        const frame = requestAnimationFrame(() => {\n            controls = shakeIfInvalid();\n        });\n\n        return () => {\n            cancelAnimationFrame(frame);\n            controls?.complete();\n        };\n    }, [submitAttempt]);\n}\n",
+      "type": "registry:component",
+      "target": "@ui/field/use-rejection-shake.ts"
+    },
+    {
+      "path": "src/ui/actions-forms/field/types.ts",
+      "content": "import type { ComponentProps } from \"react\";\n\nexport type FieldValidationMode = \"onSubmit\" | \"onBlur\" | \"onChange\";\n\nexport type FormErrors = Record<string, string | string[]>;\n\nexport type FormValues = Record<string, unknown>;\n\nexport type FormProps = ComponentProps<\"form\"> & {\n    /** Server errors keyed by field name. They clear when that field's value changes. */\n    errors?: FormErrors;\n    /**\n     * When fields validate. After a rejected `onSubmit`, they validate again on every\n     * change. A field's own `validationMode` wins over this one.\n     *\n     * @default \"onSubmit\"\n     */\n    validationMode?: FieldValidationMode;\n    /** Runs only when every field is valid, with the values keyed by field name. */\n    onFormSubmit?: (values: FormValues) => void;\n};\n\nexport type FieldRootProps = ComponentProps<\"div\"> & {\n    /** The key of this field's value in `onFormSubmit` and of its message in `errors`. */\n    name: string;\n    /** Returns the error message for an invalid value, or `null` when it is valid. */\n    validate?: (value: unknown) => string | null;\n    /** When this field validates, in place of the form's `validationMode`. */\n    validationMode?: FieldValidationMode;\n    /**\n     * Disables the control, dims the label and skips validation. An `invalid` prop or a\n     * server error still marks the field invalid, but never blocks a submit.\n     *\n     * @default false\n     */\n    disabled?: boolean;\n    /**\n     * Marks the field invalid from outside, for state held by another library. Inside a\n     * form it rejects the submit until you clear it. It carries no message of its own:\n     * pass one as the children of an error with `match` set.\n     */\n    invalid?: boolean;\n};\n\nexport type FieldControlProps = ComponentProps<\"input\">;\n\nexport type FieldMessageProps = ComponentProps<\"div\">;\n\nexport type FieldDescriptionProps = ComponentProps<\"p\">;\n\nexport type FieldErrorProps = ComponentProps<\"div\"> & {\n    /**\n     * When to show the error. `true` always shows it; a `ValidityState` key, such as\n     * `\"valueMissing\"`, shows it for that failure only. Without it, or with `false`, the\n     * error shows when validation fails or the form's `errors` names this field.\n     */\n    match?: boolean | keyof ValidityState;\n};\n\nexport type FieldsetRootProps = ComponentProps<\"fieldset\">;\n\nexport type FieldsetLegendProps = ComponentProps<\"div\">;\n",
+      "type": "registry:component",
+      "target": "@ui/field/types.ts"
+    },
+    {
+      "path": "src/ui/actions-forms/field/field-parts.ts",
+      "content": "export { Label } from \"@/components/ui/label\";\n\nexport {\n    FieldControl as Control,\n    FieldDescription as Description,\n    FieldError as Error,\n    FieldMessage as Message,\n    FieldRoot as Root,\n} from \"./Field\";\n",
+      "type": "registry:component",
+      "target": "@ui/field/field-parts.ts"
+    },
+    {
+      "path": "src/ui/actions-forms/field/fieldset-parts.ts",
+      "content": "export { FieldsetRoot as Root, FieldsetLegend as Legend } from \"./Fieldset\";\n",
+      "type": "registry:component",
+      "target": "@ui/field/fieldset-parts.ts"
+    },
+    {
+      "path": "src/ui/actions-forms/field/index.ts",
+      "content": "export * as Field from \"./field-parts\";\nexport * as Fieldset from \"./fieldset-parts\";\nexport { Form } from \"./Form\";\nexport * from \"./types\";\nexport { useRejectionShake } from \"./use-rejection-shake\";\n",
+      "type": "registry:component",
+      "target": "@ui/field/index.ts"
+    }
+  ],
+  "type": "registry:component"
+}

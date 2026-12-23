@@ -1,0 +1,64 @@
+---
+title: Label
+description: The name of a control. Click it to focus the control; inside a field, one prop marks the control required.
+---
+
+Label names a control. Inside a Field it wires itself to the field's control; outside one it is a plain `<label>`.
+
+<ComponentPlayground name="label" />
+
+## Installation
+
+<InstallCommand name="label" />
+
+## Usage
+
+```tsx
+import { Label } from "@/components/ui/label";
+
+<Label htmlFor="changelog">Email me the monthly changelog</Label>;
+```
+
+### Inside a field
+
+`Field.Label` is the same component. Inside `Field.Root` it needs no `htmlFor`: the field links it to `Field.Control`, so clicking the label focuses the control.
+
+### Required
+
+`required` shows a muted `*` after the text. Inside a field it also sets `aria-required` on the control. Outside a field Label cannot reach the control, so set `required` or `aria-required` on that element yourself.
+
+## API reference
+
+<ApiTable name="label" />
+
+Label accepts every `<label>` attribute.
+
+## Motion behavior
+
+Label is still. It names a control and never moves: a label that animates competes with the control it names. In a disabled field it dims to 50% opacity with the control.
+
+## Accessibility
+
+- The text is the control's accessible name.
+- The required marker is hidden from assistive technology, so the name reads "Display name", not "Display name star". Inside a field, `aria-required` carries the requirement instead.
+- Clicking the label focuses or toggles its control, which adds the label to the control's hit area.
+
+[16 axe checks: optional and required on their own, required and disabled inside a field, in 4 color modes](https://github.com/mBukator/kuhaku/blob/main/packages/registry/src/ui/actions-forms/label/Label.axe.test.tsx).
+
+## Examples
+
+### Beside a native control
+
+`htmlFor` matches the id of the checkbox, so clicking the text toggles it.
+
+<ComponentPreview name="label-standalone" />
+
+### Required, inside a field
+
+The marker shows, and the control announces as required.
+
+<ComponentPreview name="label-required" />
+
+## Related
+
+- Field - a label, a control and its messages, validated together. Use `Field.Label` inside it.

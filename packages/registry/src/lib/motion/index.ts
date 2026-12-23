@@ -38,6 +38,12 @@ export const hold = {
 /** Seconds. Mirrors --motion-delay-hint. */
 export const delayHint = 0.4;
 
+/** Pixels. One rejection shake, starting and ending at rest. */
+export const SHAKE_OFFSETS = [0, -4, 4, -4, 4, -4, 4, 0];
+
+/** Seconds. The whole rejection shake, inside the 300ms law. */
+export const SHAKE_SECONDS = 0.24;
+
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 function readMotionSuppressed(): boolean {

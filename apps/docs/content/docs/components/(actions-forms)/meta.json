@@ -1,4 +1,4 @@
 {
     "title": "Actions & forms",
-    "pages": ["button"]
+    "pages": ["button", "label", "field"]
 }
