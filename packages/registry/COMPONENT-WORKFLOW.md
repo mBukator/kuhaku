@@ -11,13 +11,14 @@ infrastructure. The design intent is fully specified in `apps/docs/spec/kuhaku-s
 
 ---
 
-## Status as of 2026-11-03
+## Status as of 2026-12-21
 
-The registry has its items, its pipeline and its first docs page. Read the workflow with this in
+The registry has its items, its pipeline and its first docs pages. Read the workflow with this in
 mind:
 
-- `registry.json` declares seven items: `cn` and `motion` (`registry:lib`), `use-confirmation-hold`
-  (`registry:hook`), and `swap`, `spinner`, `checkmark` and `button` (`registry:component`).
+- `registry.json` declares ten items: `cn` and `motion` (`registry:lib`), `use-confirmation-hold`
+  (`registry:hook`), and `swap`, `spinner`, `checkmark`, `button`, `dot-grid`, `label` and `field`
+  (`registry:component`).
 - `packages/registry/tsconfig.json` maps `@/lib/*`, `@/components/ui/*` and `@/hooks/*`, so registry
   source imports through `@/` and still typechecks in the monorepo. Installed files rely on the same
   aliases being rewritten by the shadcn CLI.

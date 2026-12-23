@@ -464,9 +464,9 @@ The universal laws first, then the specifications. **The 300ms law:** no micro-i
 
 **Toggle / ToggleGroup.** Pressed-state background and foreground cross over 150ms with a 0.97 scale dip on activation via `spring-snappy` — the button grammar at lower amplitude, because a toggle is a button that stays.
 
-**Input / Textarea focus.** One 150ms timeline, two properties as a chord: border-color shifts to `--ring`'s hue while the ring itself fades from opacity 0 and expands 0 → 3px spread. Never a hard-edged ring popping in, never border and ring on different clocks. Blur: ring fades in 100ms. The ring is built as `box-shadow`, so focus never touches layout.
+**Input / Textarea focus.** One 150ms timeline, two properties as a chord: border-color shifts to `--ring`'s hue while the ring itself, a 3px `box-shadow` drawn on a pseudo-element, fades in from opacity 0. Only its opacity animates; a tweened spread would repaint every frame. Never a hard-edged ring popping in, never border and ring on different clocks. Blur: ring fades in 100ms. The ring is built as `box-shadow`, so focus never touches layout.
 
-**Validation state.** Border and ring colors morph over 200ms; the message swaps by cross-fade — outgoing text falls 2px and fades in 100ms, incoming rises 2px and fades in 150ms after a 50ms interval. The message slot reserves min-height so validation never reflows the form; a form that jumps when it complains is punishing, not informing. **Error shake** *(added on review)*: on a rejected submission, the failing field's control shakes — three cycles, ±4px, 240ms total, `translateX` only — firing once per submission attempt, never looping; brief and non-repeating by a11y intent.
+**Validation state.** The border recolors over 250ms (`--motion-duration-default`), slower than the 150ms focus chord because it reports a state, not an input; the message swaps by cross-fade — outgoing text falls 2px and fades in 100ms, incoming rises 2px and fades in 150ms after a 50ms interval. The message slot reserves min-height so validation never reflows the form; a form that jumps when it complains is punishing, not informing. **Error shake** *(added on review)*: on a rejected submission, the failing field's control shakes — three cycles, ±4px, 240ms total, `translateX` only — firing once per submission attempt, never looping; brief and non-repeating by a11y intent.
 
 **Pagination.** The active-page indicator translates between positions over 200ms `ease-in-out` — continuity grammar, one indicator moving, not two swapping.
 
@@ -600,7 +600,7 @@ type InputProps = {
 } & ComponentProps<'input'>;
 ```
 
-No visual variants beyond size — an input's states (focus, invalid, disabled) are its variants, and they arrive via Field context, not props. Motion: the 5.6 focus chord (border-color + 3px ring fade, one 150ms timeline); validation recolor over 200ms. Invalid state renders border in `--destructive` *plus* the Field error message — never color alone (1.4.1). Related: Textarea, Form/Field, Combobox.
+No visual variants beyond size — an input's states (focus, invalid, disabled) are its variants, and they arrive via Field context, not props. Motion: the 5.6 focus chord (border-color + 3px ring fade, one 150ms timeline); validation recolor over 250ms. Invalid state renders border in `--destructive-text` *plus* the Field error message — never color alone (1.4.1). Related: Textarea, Form/Field, Combobox.
 
 **Textarea** — multi-line text entry. Tier 2-micro. A styled native `<textarea>` integrated with Field. Adds one behavior: `autoResize` grows the box with content between `minRows` and `maxRows`, implemented via the measured-replica technique — and deliberately *without* animating the height, since growth tracking the user's own typing is input, not state change; easing it would violate the fidelity law. Motion otherwise identical to Input. Signature: `{ autoResize?: boolean; minRows?: number; maxRows?: number } & ComponentProps<'textarea'>`.
 
@@ -699,13 +699,17 @@ Motion: the same anchored-surface grammar as Select — the popup does *not* re-
 **Form / Field** — validation-aware structure for everything above. Tier 2-micro (its motion is the validation cross-fade). Base: Base UI Form + Field + Fieldset; Kuhaku adopts the Field model wholesale — controls auto-wire name, describedby, and validity — and skins it:
 
 ```ts
-Form: { onSubmit?, errors?, onClearErrors? }         // server-error injection
+Form: { errors?, validationMode?, onFormSubmit?: (values) => void }   // errors: server-error injection
 Field.Root: { name: string; validate?: (value) => string | null;
-              validationMode?: 'onBlur' | 'onChange' | 'onSubmit' }
-Field.Label / Field.Control / Field.Description / Field.Error
+              validationMode?: 'onBlur' | 'onChange' | 'onSubmit';
+              disabled?: boolean; invalid?: boolean }              // invalid: state held elsewhere
+Field.Label / Field.Control / Field.Message / Field.Description / Field.Error { match? }
+Fieldset.Root / Fieldset.Legend · useRejectionShake(ref)
 ```
 
-Motion, per 5.6: state recolor over 200ms; message swap by directional cross-fade (out −2px/100ms, 50ms hold, in +2px/150ms) inside a min-height slot so the form never reflows when it complains; the error shake on rejected submission. Errors bind via `aria-describedby` + `aria-invalid`; the message region is polite, not assertive — the user is already looking at the field. `Fieldset` ships as the grouped form with `legend` semantics. react-hook-form and TanStack Form interop documented as recipes. Related: every control in this part.
+`onFormSubmit` runs only when every field is valid, with the values keyed by name. A server error clears itself when its field's value changes, so there is no `onClearErrors`. `Field.Message` is the reserved slot and the polite live region: it holds the description and the error in one line. `invalid` marks a field from outside and carries no message; the message comes as the children of `Field.Error` with `match` set.
+
+Motion, per 5.6: state recolor over 250ms; message swap by directional cross-fade (out −2px/100ms, 50ms hold, in +2px/150ms) inside a min-height slot so the form never reflows when it complains; the error shake on rejected submission. Errors bind via `aria-describedby` + `aria-invalid`; the message region is polite, not assertive — the user is already looking at the field. `Fieldset` ships as the grouped form with `legend` semantics. react-hook-form and TanStack Form interop documented as recipes. Related: every control in this part.
 
 **InputOTP** *(added on review)* — one-time-code entry as slots. Tier 2-micro. Base: `@base-ui/react/otp-field` (Base UI OTP Field) - the hidden validation input, `length` clamping, completion detection with `autoSubmit`, and `mask` inherited from the primitive. Signature: `{ length?: 6, value?, onValueChange?, onComplete?, mask?, autoSubmit? }` with `InputOTP.Group / Slot / Separator` parts for visual chunking. Motion: the focus ring *glides* between slots on `spring-soft` as entry advances (continuity — one focus, moving), each digit lands with a 120ms rise-and-settle via the Swap grammar, paste fills all slots with a `--motion-stagger-tight` cascade capped by the 5.10 budget, rejection fires the error shake across the group, and `onComplete` success draws the check. One hidden input carries the real value for AT and password managers; slots are presentational. Related: Input, Form/Field, Swap.
 
